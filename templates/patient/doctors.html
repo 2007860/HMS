@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Find Doctors - Patient{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-person-badge"></i> Find Doctors</h2>
+
+<!-- Search and Filter -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET">
+            <div class="row">
+                <div class="col-md-6 mb-2">
+                    <input type="text" class="form-control" name="search"
+                        placeholder="Search by name or specialization..." value="{{ search_query }}">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <select class="form-select" name="department">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {{ 'selected' if department_filter==dept.id|string else '' }}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Doctors List -->
+{% if doctors %}
+<div class="row">
+    {% for doctor in doctors %}
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="card-title">Dr. {{ doctor.user.username }}</h5>
+                        <p class="mb-1"><strong>{{ doctor.specialization }}</strong></p>
+                        <p class="mb-1"><small class="text-muted"><i class="bi bi-building"></i> {{
+                                doctor.department.name }}</small></p>
+                        <p class="mb-1"><small><i class="bi bi-mortarboard"></i> {{ doctor.qualification or 'N/A'
+                                }}</small></p>
+                        <p class="mb-1"><small><i class="bi bi-clock-history"></i> {{ doctor.experience_years }} years
+                                experience</small></p>
+                        {% if doctor.contact %}
+                        <p class="mb-1"><small><i class="bi bi-telephone"></i> {{ doctor.contact }}</small></p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if doctor_availability.get(doctor.id, 0) > 0 %}
+                        <span class="badge bg-success">{{ doctor_availability[doctor.id] }} slots available</span>
+                        {% else %}
+                        <span class="badge bg-secondary">No slots</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('patient.book_appointment', doctor_id=doctor.id) }}" class="btn btn-primary w-100">
+                    <i class="bi bi-calendar-plus"></i> Book Appointment
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> No doctors found matching your criteria.
+</div>
+{% endif %}
+{% endblock %}

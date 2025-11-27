@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Dashboard{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-speedometer2"></i> Welcome, {{ patient.user.username }}!</h2>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card bg-primary text-white shadow-sm">
+            <div class="card-body text-center">
+                <h5>Need a doctor?</h5>
+                <a href="{{ url_for('patient.doctors') }}" class="btn btn-light btn-lg mt-2">
+                    <i class="bi bi-search"></i> Find Doctors & Book Appointment
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Appointments -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0"><i class="bi bi-calendar-check"></i> Upcoming Appointments</h5>
+    </div>
+    <div class="card-body">
+        {% if upcoming_appointments %}
+        <div class="list-group">
+            {% for appointment in upcoming_appointments %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h6 class="mb-1">Dr. {{ appointment.doctor.user.username }} - {{ appointment.department.name }}
+                        </h6>
+                        <p class="mb-1">
+                            <i class="bi bi-calendar"></i> {{ appointment.appointment_date|format_date }}
+                            <i class="bi bi-clock ms-3"></i> {{ appointment.appointment_time|format_time }}
+                        </p>
+                        <small class="text-muted">{{ appointment.reason or 'General consultation' }}</small>
+                    </div>
+                    <form method="POST" action="{{ url_for('patient.cancel_appointment', id=appointment.id) }}"
+                        onsubmit="return confirm('Cancel this appointment?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted">No upcoming appointments.</p>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <a href="{{ url_for('patient.appointments') }}" class="text-decoration-none">
+            View all appointments <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Available Departments -->
+<div class="card shadow-sm">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0"><i class="bi bi-building"></i> Available Departments</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for dept in departments %}
+            <div class="col-md-6 mb-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h6 class="card-title">{{ dept.name }}</h6>
+                        <p class="card-text text-muted">{{ dept.description }}</p>
+                        <a href="{{ url_for('patient.doctors', department=dept.id) }}"
+                            class="btn btn-sm btn-outline-primary">
+                            Find Doctors <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

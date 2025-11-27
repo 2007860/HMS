@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Set Availability - Doctor{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-clock"></i> Set Availability (Next 7 Days)</h2>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="text-muted">Set your available time slots for the next 7 days. Patients will be able to book
+            appointments during these times.</p>
+
+        <form method="POST">
+            {% for day in next_7_days %}
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">{{ day.strftime('%A, %B %d, %Y') }}</h6>
+                </div>
+                <div class="card-body">
+                    <input type="hidden" name="date_{{ loop.index0 }}" value="{{ day.strftime('%Y-%m-%d') }}">
+
+                    <div class="row mb-2" id="slots_{{ loop.index0 }}">
+                        <div class="col-md-5">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" class="form-control" name="start_time_{{ loop.index0 }}[]">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">End Time</label>
+                            <input type="time" class="form-control" name="end_time_{{ loop.index0 }}[]">
+                        </div>
+                    </div>
+
+                    <small class="text-muted">Example: 09:00 to 17:00 for full day availability</small>
+                </div>
+            </div>
+            {% endfor %}
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-check-circle"></i> Save Availability
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if current_availability %}
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">Current Availability</h5>
+    </div>
+    <div class="card-body">
+        <ul class="list-group">
+            {% for slot in current_availability %}
+            <li class="list-group-item">
+                {{ slot.available_date|format_date }}: {{ slot.start_time|format_time }} - {{ slot.end_time|format_time
+                }}
+                {% if slot.is_booked %}
+                <span class="badge bg-danger">Booked</span>
+                {% else %}
+                <span class="badge bg-success">Available</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

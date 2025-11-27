@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Details - Doctor{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-medical"></i> Appointment Details</h2>
+
+<div class="row">
+    <!-- Appointment Info -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Appointment Information</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Patient:</strong> {{ appointment.patient.user.username }}</p>
+                <p><strong>Date:</strong> {{ appointment.appointment_date|format_date }}</p>
+                <p><strong>Time:</strong> {{ appointment.appointment_time|format_time }}</p>
+                <p><strong>Department:</strong> {{ appointment.department.name }}</p>
+                <p><strong>Reason:</strong> {{ appointment.reason or 'General consultation' }}</p>
+                <p><strong>Status:</strong>
+                    {% if appointment.status == 'booked' %}
+                    <span class="badge bg-primary">Booked</span>
+                    {% elif appointment.status == 'completed' %}
+                    <span class="badge bg-success">Completed</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Cancelled</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Patient Information</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Email:</strong> {{ appointment.patient.user.email }}</p>
+                <p><strong>Contact:</strong> {{ appointment.patient.contact or 'N/A' }}</p>
+                <p><strong>Gender:</strong> {{ appointment.patient.gender or 'N/A' }}</p>
+                <p><strong>Blood Group:</strong> {{ appointment.patient.blood_group or 'N/A' }}</p>
+                <p><strong>DOB:</strong> {{ appointment.patient.date_of_birth|format_date if
+                    appointment.patient.date_of_birth else 'N/A' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Treatment Form / Details -->
+    <div class="col-md-6 mb-4">
+        {% if appointment.status == 'booked' %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Complete Appointment</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('doctor.complete_appointment', id=appointment.id) }}">
+                    <div class="mb-3">
+                        <label for="diagnosis" class="form-label">Diagnosis *</label>
+                        <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="prescription" class="form-label">Prescription</label>
+                        <textarea class="form-control" id="prescription" name="prescription" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Additional Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2"></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Mark as Completed
+                        </button>
+                        <form method="POST" action="{{ url_for('doctor.cancel_appointment', id=appointment.id) }}"
+                            onsubmit="return confirm('Cancel this appointment?');">
+                            <button type="submit" class="btn btn-outline-danger w-100">
+                                <i class="bi bi-x-circle"></i> Cancel Appointment
+                            </button>
+                        </form>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% elif appointment.status == 'completed' and appointment.treatment %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Treatment Details</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Diagnosis:</strong></p>
+                <p>{{ appointment.treatment.diagnosis }}</p>
+
+                <p><strong>Prescription:</strong></p>
+                <p>{{ appointment.treatment.prescription or 'None' }}</p>
+
+                <p><strong>Notes:</strong></p>
+                <p>{{ appointment.treatment.notes or 'None' }}</p>
+
+                <p class="text-muted"><small>Recorded on: {{ appointment.treatment.created_at|format_date }}</small></p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Previous Appointments -->
+        {% if previous_appointments %}
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Patient History</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="historyAccordion">
+                    {% for prev in previous_appointments %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#collapse{{ prev.id }}">
+                                {{ prev.appointment_date|format_date }} - {{ prev.treatment.diagnosis[:50] if
+                                prev.treatment else 'No treatment' }}
+                            </button>
+                        </h2>
+                        <div id="collapse{{ prev.id }}" class="accordion-collapse collapse"
+                            data-bs-parent="#historyAccordion">
+                            <div class="accordion-body">
+                                {% if prev.treatment %}
+                                <p><strong>Diagnosis:</strong> {{ prev.treatment.diagnosis }}</p>
+                                <p><strong>Prescription:</strong> {{ prev.treatment.prescription or 'None' }}</p>
+                                <p><strong>Notes:</strong> {{ prev.treatment.notes or 'None' }}</p>
+                                {% else %}
+                                <p class="text-muted">No treatment recorded</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{{ url_for('doctor.appointments') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to Appointments
+</a>
+{% endblock %}

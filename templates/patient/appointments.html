@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}My Appointments - Patient{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-calendar-check"></i> My Appointments</h2>
+
+<!-- Filter -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET">
+            <select class="form-select" name="status" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                <option value="booked" {{ 'selected' if status_filter=='booked' else '' }}>Booked</option>
+                <option value="completed" {{ 'selected' if status_filter=='completed' else '' }}>Completed</option>
+                <option value="cancelled" {{ 'selected' if status_filter=='cancelled' else '' }}>Cancelled</option>
+            </select>
+        </form>
+    </div>
+</div>
+
+<!-- Appointments List -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if appointments %}
+        {% for appointment in appointments %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-2">Dr. {{ appointment.doctor.user.username }}</h5>
+                        <p class="mb-1"><strong>{{ appointment.department.name }}</strong> - {{
+                            appointment.doctor.specialization }}</p>
+                        <p class="mb-1">
+                            <i class="bi bi-calendar"></i> {{ appointment.appointment_date|format_date }}
+                            <i class="bi bi-clock ms-3"></i> {{ appointment.appointment_time|format_time }}
+                        </p>
+                        <p class="mb-1"><small class="text-muted">{{ appointment.reason or 'General consultation'
+                                }}</small></p>
+                        <p class="mb-0">
+                            {% if appointment.status == 'booked' %}
+                            <span class="badge bg-primary">Booked</span>
+                            {% elif appointment.status == 'completed' %}
+                            <span class="badge bg-success">Completed</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        {% if appointment.status == 'booked' %}
+                        <div class="btn-group-vertical">
+                            <a href="{{ url_for('patient.reschedule_appointment', id=appointment.id) }}"
+                                class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-arrow-repeat"></i> Reschedule
+                            </a>
+                            <form method="POST" action="{{ url_for('patient.cancel_appointment', id=appointment.id) }}"
+                                onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                    <i class="bi bi-x-circle"></i> Cancel
+                                </button>
+                            </form>
+                        </div>
+                        {% elif appointment.status == 'completed' and appointment.treatment %}
+                        <a href="#treatment{{ appointment.id }}" class="btn btn-sm btn-outline-info"
+                            data-bs-toggle="collapse">
+                            <i class="bi bi-file-medical"></i> View Treatment
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if appointment.status == 'completed' and appointment.treatment %}
+                <div class="collapse mt-3" id="treatment{{ appointment.id }}">
+                    <div class="alert alert-info">
+                        <h6>Treatment Details:</h6>
+                        <p><strong>Diagnosis:</strong> {{ appointment.treatment.diagnosis }}</p>
+                        <p><strong>Prescription:</strong> {{ appointment.treatment.prescription or 'None' }}</p>
+                        {% if appointment.treatment.notes %}
+                        <p><strong>Notes:</strong> {{ appointment.treatment.notes }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="text-muted">No appointments found.</p>
+        <a href="{{ url_for('patient.doctors') }}" class="btn btn-primary">
+            <i class="bi bi-calendar-plus"></i> Book New Appointment
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

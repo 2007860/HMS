@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Medical History - Patient{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-medical"></i> My Medical History</h2>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if appointments %}
+        {% for appointment in appointments %}
+        <div class="card mb-3">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <strong>{{ appointment.appointment_date|format_date }}</strong> - Dr. {{
+                        appointment.doctor.user.username }}
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <span class="badge bg-info">{{ appointment.department.name }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if appointment.treatment %}
+                <div class="row">
+                    <div class="col-md-12 mb-2">
+                        <h6 class="text-primary">Diagnosis:</h6>
+                        <p>{{ appointment.treatment.diagnosis }}</p>
+                    </div>
+
+                    <div class="col-md-12 mb-2">
+                        <h6 class="text-success">Prescription:</h6>
+                        <p>{{ appointment.treatment.prescription or 'No prescription provided' }}</p>
+                    </div>
+
+                    {% if appointment.treatment.notes %}
+                    <div class="col-md-12">
+                        <h6 class="text-muted">Additional Notes:</h6>
+                        <p>{{ appointment.treatment.notes }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-muted">No treatment details available for this appointment.</p>
+                {% endif %}
+            </div>
+            <div class="card-footer text-muted">
+                <small>Appointment at {{ appointment.appointment_time|format_time }}</small>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No completed appointments yet. Your medical history will appear here after
+            doctor visits.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

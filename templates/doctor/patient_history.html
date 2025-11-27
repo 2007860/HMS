@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Patient History - Doctor{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-file-medical"></i> Patient Treatment History</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-info text-white">
+        <h5 class="mb-0">Patient Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Name:</strong> {{ patient.user.username }}</p>
+                <p><strong>Email:</strong> {{ patient.user.email }}</p>
+                <p><strong>Contact:</strong> {{ patient.contact or 'N/A' }}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Gender:</strong> {{ patient.gender or 'N/A' }}</p>
+                <p><strong>Blood Group:</strong> {{ patient.blood_group or 'N/A' }}</p>
+                <p><strong>DOB:</strong> {{ patient.date_of_birth|format_date if patient.date_of_birth else 'N/A' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Treatment History</h5>
+    </div>
+    <div class="card-body">
+        {% if appointments %}
+        {% for appointment in appointments %}
+        <div class="card mb-3">
+            <div class="card-header">
+                <strong>{{ appointment.appointment_date|format_date }}</strong> at {{
+                appointment.appointment_time|format_time }}
+            </div>
+            <div class="card-body">
+                {% if appointment.treatment %}
+                <p><strong>Diagnosis:</strong> {{ appointment.treatment.diagnosis }}</p>
+                <p><strong>Prescription:</strong> {{ appointment.treatment.prescription or 'None' }}</p>
+                {% if appointment.treatment.notes %}
+                <p><strong>Notes:</strong> {{ appointment.treatment.notes }}</p>
+                {% endif %}
+                {% else %}
+                <p class="text-muted">No treatment recorded</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="text-muted">No completed appointments found.</p>
+        {% endif %}
+    </div>
+</div>
+
+<a href="{{ url_for('doctor.patients') }}" class="btn btn-outline-secondary mt-3">
+    <i class="bi bi-arrow-left"></i> Back to Patients
+</a>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments - Admin{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-calendar-check"></i> All Appointments</h2>
+
+<!-- Filter -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.appointments') }}">
+            <div class="row">
+                <div class="col-md-4">
+                    <select class="form-select" name="status" onchange="this.form.submit()">
+                        <option value="">All Statuses</option>
+                        <option value="booked" {{ 'selected' if status_filter=='booked' else '' }}>Booked</option>
+                        <option value="completed" {{ 'selected' if status_filter=='completed' else '' }}>Completed
+                        </option>
+                        <option value="cancelled" {{ 'selected' if status_filter=='cancelled' else '' }}>Cancelled
+                        </option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Appointments Table -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Department</th>
+                        <th>Date & Time</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        <td>#{{ appointment.id }}</td>
+                        <td>{{ appointment.patient.user.username }}</td>
+                        <td>{{ appointment.doctor.user.username }}</td>
+                        <td>{{ appointment.department.name }}</td>
+                        <td>
+                            <strong>{{ appointment.appointment_date|format_date }}</strong><br>
+                            <small class="text-muted">{{ appointment.appointment_time|format_time }}</small>
+                        </td>
+                        <td>
+                            {% if appointment.status == 'booked' %}
+                            <span class="badge bg-primary">Booked</span>
+                            {% elif appointment.status == 'completed' %}
+                            <span class="badge bg-success">Completed</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ appointment.created_at|format_date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No appointments found.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

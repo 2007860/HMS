@@ -1,0 +1,36 @@
+# ALL TEMPLATES RESTORATION STATUS
+#
+# ✅ COMPLETED:
+# - templates/base.html
+# - templates/auth/login.html  
+# - templates/auth/register.html
+# - templates/patient/dashboard.html
+#
+# ⏳ REMAINING (20 files):
+# Admin (7 files):
+#   - admin/dashboard.html
+#   - admin/departments.html
+#   - admin/department_form.html
+#   - admin/doctors.html
+#   - admin/doctor_form.html
+#   - admin/patients.html
+#   - admin/patient_form.html
+#   - admin/appointments.html
+#
+# Doctor (5 files):
+#   - doctor/dashboard.html
+#   - doctor/appointments.html
+#   - doctor/appointment_detail.html
+#   - doctor/patients.html
+#   - doctor/patient_history.html
+#   - doctor/availability.html
+#
+# Patient (7 files):
+#   - patient/doctors.html
+#   - patient/book_appointment.html
+#   - patient/appointments.html
+#   - patient/profile.html
+#   - patient/history.html
+#   - patient/reschedule_appointment.html
+#
+# Restoring systematically...

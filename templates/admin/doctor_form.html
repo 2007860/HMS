@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Add' if not doctor else 'Edit' }} Doctor - Admin{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">
+    <i class="bi bi-person-badge"></i> {{ 'Add New' if not doctor else 'Edit' }} Doctor
+</h2>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="POST">
+                    <h5 class="mb-3">Account Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="username" class="form-label">Username *</label>
+                            <input type="text" class="form-control" id="username" name="username"
+                                value="{{ doctor.user.username if doctor else '' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email *</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                value="{{ doctor.user.email if doctor else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password {{ '(leave blank to keep current)' if doctor
+                            else '*' }}</label>
+                        <input type="password" class="form-control" id="password" name="password" {{ '' if doctor
+                            else 'required' }} minlength="6">
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h5 class="mb-3">Professional Information</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="department_id" class="form-label">Department *</label>
+                            <select class="form-select" id="department_id" name="department_id" required>
+                                <option value="">Select Department</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {{ 'selected' if doctor and doctor.department_id==dept.id
+                                    else '' }}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="specialization" class="form-label">Specialization *</label>
+                            <input type="text" class="form-control" id="specialization" name="specialization"
+                                value="{{ doctor.specialization if doctor else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="qualification" class="form-label">Qualification</label>
+                            <input type="text" class="form-control" id="qualification" name="qualification"
+                                value="{{ doctor.qualification if doctor else '' }}" placeholder="e.g., MBBS, MD">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="experience_years" class="form-label">Experience (years)</label>
+                            <input type="number" class="form-control" id="experience_years" name="experience_years"
+                                value="{{ doctor.experience_years if doctor else '0' }}" min="0">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Contact Number</label>
+                        <input type="tel" class="form-control" id="contact" name="contact"
+                            value="{{ doctor.contact if doctor else '' }}" pattern="[0-9]{10}">
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> {{ 'Update' if doctor else 'Add' }} Doctor
+                        </button>
+                        <a href="{{ url_for('admin.doctors') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

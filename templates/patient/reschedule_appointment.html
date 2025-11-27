@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Reschedule Appointment - Patient{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-arrow-repeat"></i> Reschedule Appointment</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-warning">
+                <h6 class="mb-0">Current Appointment</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Doctor:</strong> Dr. {{ appointment.doctor.user.username }}</p>
+                <p><strong>Department:</strong> {{ appointment.department.name }}</p>
+                <p><strong>Current Date:</strong> {{ appointment.appointment_date|format_date }}</p>
+                <p><strong>Current Time:</strong> {{ appointment.appointment_time|format_time }}</p>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">Select New Date & Time</h6>
+            </div>
+            <div class="card-body">
+                {% if available_slots %}
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Available Time Slots *</label>
+                        <div class="list-group">
+                            {% set current_date = namespace(value=None) %}
+                            {% for slot in available_slots %}
+                            {% if slot.available_date != current_date.value %}
+                            {% set current_date.value = slot.available_date %}
+                            <div class="list-group-item active mt-2">
+                                <strong>{{ slot.available_date|format_date }}</strong>
+                            </div>
+                            {% endif %}
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="appointment_time"
+                                    value="{{ slot.start_time }}" required data-date="{{ slot.available_date }}">
+                                {{ slot.start_time|format_time }} - {{ slot.end_time|format_time }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="appointment_date" name="appointment_date">
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" onclick="setAppointmentDate()">
+                            <i class="bi bi-check-circle"></i> Confirm Reschedule
+                        </button>
+                        <a href="{{ url_for('patient.appointments') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> No available slots found for this doctor in the next 7
+                    days. Please try again later.
+                </div>
+                <a href="{{ url_for('patient.appointments') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Appointments
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function setAppointmentDate() {
+        const selectedRadio = document.querySelector('input[name="appointment_time"]:checked');
+        if (selectedRadio) {
+            document.getElementById('appointment_date').value = selectedRadio.getAttribute('data-date');
+        }
+    }
+</script>
+{% endblock %}

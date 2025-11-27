@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Patient{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-calendar-plus"></i> Book Appointment</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="doctor_id" class="form-label">Select Doctor *</label>
+                        <select class="form-select" id="doctor_id" name="doctor_id" required
+                            onchange="this.form.submit()">
+                            <option value="">Choose a doctor...</option>
+                            {% for doctor in doctors %}
+                            <option value="{{ doctor.id }}" {{ 'selected' if selected_doctor and
+                                selected_doctor.id==doctor.id else '' }}>
+                                Dr. {{ doctor.user.username }} - {{ doctor.specialization }} ({{ doctor.department.name
+                                }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    {% if selected_doctor %}
+                    {% if available_slots %}
+                    <div class="mb-3">
+                        <label class="form-label">Select Date & Time *</label>
+                        <div class="list-group">
+                            {% set current_date = namespace(value=None) %}
+                            {% for slot in available_slots %}
+                            {% if slot.available_date != current_date.value %}
+                            {% set current_date.value = slot.available_date %}
+                            <div class="list-group-item active mt-2">
+                                <strong>{{ slot.available_date|format_date }}</strong>
+                            </div>
+                            {% endif %}
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="appointment_time"
+                                    value="{{ slot.start_time }}" required data-date="{{ slot.available_date }}">
+                                {{ slot.start_time|format_time }} - {{ slot.end_time|format_time }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="appointment_date" name="appointment_date">
+
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason for Visit</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3"
+                            placeholder="Describe your symptoms or reason for consultation..."></textarea>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" onclick="setAppointmentDate()">
+                            <i class="bi bi-check-circle"></i> Confirm Booking
+                        </button>
+                        <a href="{{ url_for('patient.doctors') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Doctors
+                        </a>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> This doctor has no available slots in the next 7
+                        days. Please check back later or choose another doctor.
+                    </div>
+                    <a href="{{ url_for('patient.doctors') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Choose Another Doctor
+                    </a>
+                    {% endif %}
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if selected_doctor %}
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0">Doctor Information</h6>
+            </div>
+            <div class="card-body">
+                <h5>Dr. {{ selected_doctor.user.username }}</h5>
+                <p class="mb-1"><strong>{{ selected_doctor.specialization }}</strong></p>
+                <p class="mb-1"><small><i class="bi bi-building"></i> {{ selected_doctor.department.name }}</small></p>
+                <p class="mb-1"><small><i class="bi bi-mortarboard"></i> {{ selected_doctor.qualification or 'N/A'
+                        }}</small></p>
+                <p class="mb-1"><small><i class="bi bi-clock-history"></i> {{ selected_doctor.experience_years }}
+                        years</small></p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    function setAppointmentDate() {
+        const selectedRadio = document.querySelector('input[name="appointment_time"]:checked');
+        if (selectedRadio) {
+            document.getElementById('appointment_date').value = selectedRadio.getAttribute('data-date');
+        }
+    }
+</script>
+{% endblock %}

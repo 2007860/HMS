@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - Admin{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-people"></i> Patients</h2>
+
+<!-- Search Box -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('admin.patients') }}">
+            <div class="input-group">
+                <input type="text" class="form-control" name="search" placeholder="Search by name, email, or contact..."
+                    value="{{ search_query }}">
+                <button class="btn btn-outline-primary" type="submit">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Patients Table -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if patients %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Contact</th>
+                        <th>Gender</th>
+                        <th>Blood Group</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                    <tr>
+                        <td>{{ patient.id }}</td>
+                        <td>{{ patient.user.username }}</td>
+                        <td>{{ patient.user.email }}</td>
+                        <td>{{ patient.contact or 'N/A' }}</td>
+                        <td>{{ patient.gender or 'N/A' }}</td>
+                        <td>{{ patient.blood_group or 'N/A' }}</td>
+                        <td>
+                            {% if patient.user.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin.edit_patient', id=patient.id) }}"
+                                    class="btn btn-outline-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('admin.delete_patient', id=patient.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to deactivate this patient?');">
+                                    <button type="submit" class="btn btn-outline-danger" title="Deactivate">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No patients found.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

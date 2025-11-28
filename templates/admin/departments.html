@@ -22,6 +22,7 @@
                         <th>Description</th>
                         <th>Doctors</th>
                         <th>Created</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -32,6 +33,28 @@
                         <td>{{ dept.description }}</td>
                         <td>{{ dept.doctors|length }} doctors</td>
                         <td>{{ dept.created_at|format_date }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin.edit_department', id=dept.id) }}"
+                                    class="btn btn-outline-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if dept.doctors|length == 0 %}
+                                <form method="POST" action="{{ url_for('admin.delete_department', id=dept.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this department?');">
+                                    <button type="submit" class="btn btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <button class="btn btn-outline-secondary" disabled
+                                    title="Cannot delete department with doctors">
+                                    <i class="bi bi-lock"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

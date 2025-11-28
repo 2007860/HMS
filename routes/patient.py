@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from models import db, Patient, Doctor, Department, Appointment, Treatment, DoctorAvailability, User
 from utils.decorators import patient_required
+from utils.validators import validate_required_field, validate_date_not_past, sanitize_input
 from datetime import datetime, date, time, timedelta
 from sqlalchemy import and_, or_
 
@@ -69,14 +70,18 @@ def profile():
 @login_required
 @patient_required
 def doctors():
-    """List all doctors with availability"""
+    """List all doctors with availability and enhanced search"""
     search_query = request.args.get('search', '')
     department_filter = request.args.get('department', '')
+    time_slot_filter = request.args.get('time_slot', '')  # morning, afternoon, evening
     
     query = Doctor.query.filter_by(is_available=True)
     
+    # Filter by active and non-blacklisted users
+    query = query.join(User).filter(User.is_active == True, User.is_blacklisted == False)
+    
     if search_query:
-        query = query.join(User).join(Department).filter(
+        query = query.join(Department).filter(
             or_(
                 User.username.ilike(f'%{search_query}%'),
                 Doctor.specialization.ilike(f'%{search_query}%'),
@@ -85,10 +90,9 @@ def doctors():
         )
     
     if department_filter:
-        query = query.filter_by(department_id=department_filter)
+        query = query.filter(Doctor.department_id == department_filter)
     
     doctors = query.all()
-    departments = Department.query.all()
     
     # Get availability for next 7 days for each doctor
     today = date.today()
@@ -96,22 +100,45 @@ def doctors():
     
     doctor_availability = {}
     for doctor in doctors:
-        slots = DoctorAvailability.query.filter(
+        # Base availability query
+        avail_query = DoctorAvailability.query.filter(
             and_(
                 DoctorAvailability.doctor_id == doctor.id,
                 DoctorAvailability.available_date >= today,
                 DoctorAvailability.available_date <= next_week,
                 DoctorAvailability.is_booked == False
             )
-        ).count()
-        doctor_availability[doctor.id] = slots
+        )
+        
+        # Apply time slot filter if specified
+        if time_slot_filter:
+            if time_slot_filter == 'morning':
+                avail_query = avail_query.filter(DoctorAvailability.start_time < time(12, 0))
+            elif time_slot_filter == 'afternoon':
+                avail_query = avail_query.filter(
+                    and_(
+                        DoctorAvailability.start_time >= time(12, 0),
+                        DoctorAvailability.start_time < time(17, 0)
+                    )
+                )
+            elif time_slot_filter == 'evening':
+                avail_query = avail_query.filter(DoctorAvailability.start_time >= time(17, 0))
+        
+        doctor_availability[doctor.id] = avail_query.count()
+    
+    # Filter out doctors with no availability if time slot is selected
+    if time_slot_filter:
+        doctors = [d for d in doctors if doctor_availability.get(d.id, 0) > 0]
+    
+    departments = Department.query.all()
     
     return render_template('patient/doctors.html',
                          doctors=doctors,
                          departments=departments,
                          doctor_availability=doctor_availability,
                          search_query=search_query,
-                         department_filter=department_filter)
+                         department_filter=department_filter,
+                         time_slot_filter=time_slot_filter)
 
 
 @patient_bp.route('/appointments/book', methods=['GET', 'POST'])
@@ -121,17 +148,33 @@ def book_appointment():
     """Book an appointment"""
     patient = Patient.query.filter_by(user_id=current_user.id).first()
     
+    # Check if patient is blacklisted
+    if current_user.is_blacklisted:
+        flash('Your account has been restricted. Please contact administration.', 'danger')
+        return redirect(url_for('patient.dashboard'))
+    
     if request.method == 'POST':
         doctor_id = request.form.get('doctor_id')
         appointment_date_str = request.form.get('appointment_date')
         appointment_time_str = request.form.get('appointment_time')
-        reason = request.form.get('reason')
+        reason = sanitize_input(request.form.get('reason'))
+        
+        # Validation
+        is_valid, error_msg = validate_required_field(doctor_id, 'Doctor')
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('patient.book_appointment'))
+        
+        is_valid, error_msg = validate_date_not_past(appointment_date_str, 'Appointment date')
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('patient.book_appointment'))
         
         doctor = Doctor.query.get_or_404(doctor_id)
         appointment_date = datetime.strptime(appointment_date_str, '%Y-%m-%d').date()
         appointment_time = datetime.strptime(appointment_time_str, '%H:%M').time()
         
-        # Check for conflicts
+        # Double booking prevention - Check for conflicts (same doctor, date, time)
         existing_appointment = Appointment.query.filter(
             and_(
                 Appointment.doctor_id == doctor_id,
@@ -143,7 +186,7 @@ def book_appointment():
         
         if existing_appointment:
             flash('This time slot is already booked. Please choose another time.', 'danger')
-            return redirect(url_for('patient.book_appointment'))
+            return redirect(url_for('patient.book_appointment', doctor_id=doctor_id))
         
         # Create appointment
         appointment = Appointment(
@@ -180,7 +223,12 @@ def book_appointment():
             )
         ).order_by(DoctorAvailability.available_date, DoctorAvailability.start_time).all()
     
-    doctors = Doctor.query.filter_by(is_available=True).all()
+    doctors = Doctor.query.join(User).filter(
+        Doctor.is_available == True,
+        User.is_active == True,
+        User.is_blacklisted == False
+    ).all()
+    
     return render_template('patient/book_appointment.html',
                          doctors=doctors,
                          selected_doctor=doctor,

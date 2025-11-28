@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required
 from models import db, User, Doctor, Patient, Department, Appointment, Treatment
 from utils.decorators import admin_required
+from utils.validators import validate_required_field, sanitize_input
 from datetime import datetime
 from sqlalchemy import or_
 
@@ -43,8 +44,14 @@ def departments():
 def add_department():
     """Add new department"""
     if request.method == 'POST':
-        name = request.form.get('name')
-        description = request.form.get('description')
+        name = sanitize_input(request.form.get('name'))
+        description = sanitize_input(request.form.get('description'))
+        
+        # Validation
+        is_valid, error_msg = validate_required_field(name, 'Department name')
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('admin.add_department'))
         
         if Department.query.filter_by(name=name).first():
             flash('Department already exists.', 'danger')
@@ -57,7 +64,7 @@ def add_department():
         flash('Department added successfully!', 'success')
         return redirect(url_for('admin.departments'))
     
-    return render_template('admin/department_form.html')
+    return render_template('admin/department_form.html', department=None)
 
 
 @admin_bp.route('/doctors')
@@ -171,6 +178,32 @@ def delete_doctor(id):
     return redirect(url_for('admin.doctors'))
 
 
+@admin_bp.route('/doctors/blacklist/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def blacklist_doctor(id):
+    """Blacklist doctor"""
+    doctor = Doctor.query.get_or_404(id)
+    doctor.user.is_blacklisted = True
+    doctor.user.is_active = False
+    db.session.commit()
+    flash('Doctor has been blacklisted.', 'warning')
+    return redirect(url_for('admin.doctors'))
+
+
+@admin_bp.route('/doctors/unblacklist/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def unblacklist_doctor(id):
+    """Unblacklist doctor"""
+    doctor = Doctor.query.get_or_404(id)
+    doctor.user.is_blacklisted = False
+    doctor.user.is_active = True
+    db.session.commit()
+    flash('Doctor has been removed from blacklist.', 'success')
+    return redirect(url_for('admin.doctors'))
+
+
 @admin_bp.route('/patients')
 @login_required
 @admin_required
@@ -229,6 +262,83 @@ def delete_patient(id):
     db.session.commit()
     flash('Patient has been deactivated.', 'success')
     return redirect(url_for('admin.patients'))
+
+
+@admin_bp.route('/patients/blacklist/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def blacklist_patient(id):
+    """Blacklist patient"""
+    patient = Patient.query.get_or_404(id)
+    patient.user.is_blacklisted = True
+    patient.user.is_active = False
+    db.session.commit()
+    flash('Patient has been blacklisted.', 'warning')
+    return redirect(url_for('admin.patients'))
+
+
+@admin_bp.route('/patients/unblacklist/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def unblacklist_patient(id):
+    """Unblacklist patient"""
+    patient = Patient.query.get_or_404(id)
+    patient.user.is_blacklisted = False
+    patient.user.is_active = True
+    db.session.commit()
+    flash('Patient has been removed from blacklist.', 'success')
+    return redirect(url_for('admin.patients'))
+
+
+@admin_bp.route('/departments/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_department(id):
+    """Edit department"""
+    department = Department.query.get_or_404(id)
+    
+    if request.method == 'POST':
+        name = sanitize_input(request.form.get('name'))
+        description = sanitize_input(request.form.get('description'))
+        
+        # Validation
+        is_valid, error_msg = validate_required_field(name, 'Department name')
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('admin.edit_department', id=id))
+        
+        # Check if name already exists (excluding current department)
+        existing = Department.query.filter_by(name=name).first()
+        if existing and existing.id != id:
+            flash('Department name already exists.', 'danger')
+            return redirect(url_for('admin.edit_department', id=id))
+        
+        department.name = name
+        department.description = description
+        db.session.commit()
+        
+        flash('Department updated successfully!', 'success')
+        return redirect(url_for('admin.departments'))
+    
+    return render_template('admin/department_form.html', department=department)
+
+
+@admin_bp.route('/departments/delete/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def delete_department(id):
+    """Delete department"""
+    department = Department.query.get_or_404(id)
+    
+    # Check if department has doctors
+    if department.doctors:
+        flash('Cannot delete department with assigned doctors.', 'danger')
+        return redirect(url_for('admin.departments'))
+    
+    db.session.delete(department)
+    db.session.commit()
+    flash('Department deleted successfully!', 'success')
+    return redirect(url_for('admin.departments'))
 
 
 @admin_bp.route('/appointments')

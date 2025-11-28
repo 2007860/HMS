@@ -10,8 +10,8 @@
     <div class="card-body">
         <form method="GET" action="{{ url_for('admin.patients') }}">
             <div class="input-group">
-                <input type="text" class="form-control" name="search" placeholder="Search by name, email, or contact..."
-                    value="{{ search_query }}">
+                <input type="text" class="form-control" name="search"
+                    placeholder="Search by name, ID, email, or contact..." value="{{ search_query }}">
                 <button class="btn btn-outline-primary" type="submit">
                     <i class="bi bi-search"></i> Search
                 </button>
@@ -48,7 +48,9 @@
                         <td>{{ patient.gender or 'N/A' }}</td>
                         <td>{{ patient.blood_group or 'N/A' }}</td>
                         <td>
-                            {% if patient.user.is_active %}
+                            {% if patient.user.is_blacklisted %}
+                            <span class="badge bg-dark">Blacklisted</span>
+                            {% elif patient.user.is_active %}
                             <span class="badge bg-success">Active</span>
                             {% else %}
                             <span class="badge bg-danger">Inactive</span>
@@ -60,6 +62,22 @@
                                     class="btn btn-outline-primary" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                {% if patient.user.is_blacklisted %}
+                                <form method="POST" action="{{ url_for('admin.unblacklist_patient', id=patient.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Remove this patient from blacklist?');">
+                                    <button type="submit" class="btn btn-outline-success" title="Unblacklist">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('admin.blacklist_patient', id=patient.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to blacklist this patient?');">
+                                    <button type="submit" class="btn btn-outline-warning" title="Blacklist">
+                                        <i class="bi bi-exclamation-triangle"></i>
+                                    </button>
+                                </form>
                                 <form method="POST" action="{{ url_for('admin.delete_patient', id=patient.id) }}"
                                     style="display:inline;"
                                     onsubmit="return confirm('Are you sure you want to deactivate this patient?');">
@@ -67,6 +85,7 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>

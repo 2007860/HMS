@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
-from models import db, Doctor, Patient, Appointment, Treatment, DoctorAvailability
+from models import db, Doctor, Patient, Appointment, Treatment, DoctorAvailability, User
 from utils.decorators import doctor_required
+from utils.validators import validate_required_field, sanitize_input
 from datetime import datetime, date, time, timedelta
 from sqlalchemy import and_
 
@@ -215,12 +216,20 @@ def patients():
 @login_required
 @doctor_required
 def patient_history(id):
-    """View patient's complete treatment history"""
+    """View patient's complete consolidated treatment history"""
     doctor = Doctor.query.filter_by(user_id=current_user.id).first()
     patient = Patient.query.get_or_404(id)
     
-    # Get all completed appointments with treatments
-    appointments = Appointment.query.filter(
+    # Get ALL completed appointments across all doctors (consolidated view)
+    all_appointments = Appointment.query.filter(
+        and_(
+            Appointment.patient_id == patient.id,
+            Appointment.status == 'completed'
+        )
+    ).order_by(Appointment.appointment_date.desc()).all()
+    
+    # Get appointments with current doctor only
+    doctor_appointments = Appointment.query.filter(
         and_(
             Appointment.patient_id == patient.id,
             Appointment.doctor_id == doctor.id,
@@ -228,7 +237,14 @@ def patient_history(id):
         )
     ).order_by(Appointment.appointment_date.desc()).all()
     
+    # Total appointments count
+    total_appointments = Appointment.query.filter(
+        Appointment.patient_id == patient.id
+    ).count()
+    
     return render_template('doctor/patient_history.html',
                          patient=patient,
-                         appointments=appointments,
+                         all_appointments=all_appointments,
+                         doctor_appointments=doctor_appointments,
+                         total_appointments=total_appointments,
                          doctor=doctor)

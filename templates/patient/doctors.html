@@ -10,11 +10,11 @@
     <div class="card-body">
         <form method="GET">
             <div class="row">
-                <div class="col-md-6 mb-2">
+                <div class="col-md-4 mb-2">
                     <input type="text" class="form-control" name="search"
                         placeholder="Search by name or specialization..." value="{{ search_query }}">
                 </div>
-                <div class="col-md-4 mb-2">
+                <div class="col-md-3 mb-2">
                     <select class="form-select" name="department">
                         <option value="">All Departments</option>
                         {% for dept in departments %}
@@ -22,6 +22,17 @@
                             {{ dept.name }}
                         </option>
                         {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <select class="form-select" name="time_slot">
+                        <option value="">All Time Slots</option>
+                        <option value="morning" {{ 'selected' if time_slot_filter=='morning' else '' }}>Morning (Before
+                            12 PM)</option>
+                        <option value="afternoon" {{ 'selected' if time_slot_filter=='afternoon' else '' }}>Afternoon
+                            (12-5 PM)</option>
+                        <option value="evening" {{ 'selected' if time_slot_filter=='evening' else '' }}>Evening (After 5
+                            PM)</option>
                     </select>
                 </div>
                 <div class="col-md-2 mb-2">

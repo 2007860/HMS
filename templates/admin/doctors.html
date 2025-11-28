@@ -55,7 +55,9 @@
                         <td>{{ doctor.experience_years }} years</td>
                         <td>{{ doctor.contact or 'N/A' }}</td>
                         <td>
-                            {% if doctor.user.is_active %}
+                            {% if doctor.user.is_blacklisted %}
+                            <span class="badge bg-dark">Blacklisted</span>
+                            {% elif doctor.user.is_active %}
                             <span class="badge bg-success">Active</span>
                             {% else %}
                             <span class="badge bg-danger">Inactive</span>
@@ -67,6 +69,22 @@
                                     class="btn btn-outline-primary" title="Edit">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                {% if doctor.user.is_blacklisted %}
+                                <form method="POST" action="{{ url_for('admin.unblacklist_doctor', id=doctor.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Remove this doctor from blacklist?');">
+                                    <button type="submit" class="btn btn-outline-success" title="Unblacklist">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('admin.blacklist_doctor', id=doctor.id) }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to blacklist this doctor?');">
+                                    <button type="submit" class="btn btn-outline-warning" title="Blacklist">
+                                        <i class="bi bi-exclamation-triangle"></i>
+                                    </button>
+                                </form>
                                 <form method="POST" action="{{ url_for('admin.delete_doctor', id=doctor.id) }}"
                                     style="display:inline;"
                                     onsubmit="return confirm('Are you sure you want to deactivate this doctor?');">
@@ -74,6 +92,7 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>

@@ -3,7 +3,7 @@
 {% block title %}Patient History - Doctor{% endblock %}
 
 {% block content %}
-<h2 class="mb-4"><i class="bi bi-file-medical"></i> Patient Treatment History</h2>
+<h2 class="mb-4"><i class="bi bi-file-medical"></i> Patient Complete Medical History</h2>
 
 <div class="card shadow-sm mb-4">
     <div class="card-header bg-info text-white">
@@ -22,37 +22,111 @@
                 <p><strong>DOB:</strong> {{ patient.date_of_birth|format_date if patient.date_of_birth else 'N/A' }}</p>
             </div>
         </div>
+        <div class="row mt-2">
+            <div class="col-md-12">
+                <span class="badge bg-primary">Total Appointments: {{ total_appointments }}</span>
+                <span class="badge bg-success ms-2">With You: {{ doctor_appointments|length }}</span>
+                <span class="badge bg-info ms-2">All Doctors: {{ all_appointments|length }}</span>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="card shadow-sm">
-    <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">Treatment History</h5>
-    </div>
-    <div class="card-body">
-        {% if appointments %}
-        {% for appointment in appointments %}
-        <div class="card mb-3">
-            <div class="card-header">
-                <strong>{{ appointment.appointment_date|format_date }}</strong> at {{
-                appointment.appointment_time|format_time }}
+<!-- Tabs for different views -->
+<ul class="nav nav-tabs mb-3" id="historyTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-history" type="button"
+            role="tab">
+            <i class="bi bi-list-ul"></i> All Treatments (Consolidated)
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="mine-tab" data-bs-toggle="tab" data-bs-target="#my-history" type="button"
+            role="tab">
+            <i class="bi bi-person"></i> Your Treatments Only
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="historyTabContent">
+    <!-- All Appointments Tab -->
+    <div class="tab-pane fade show active" id="all-history" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Complete Treatment History (All Doctors)</h5>
             </div>
             <div class="card-body">
-                {% if appointment.treatment %}
-                <p><strong>Diagnosis:</strong> {{ appointment.treatment.diagnosis }}</p>
-                <p><strong>Prescription:</strong> {{ appointment.treatment.prescription or 'None' }}</p>
-                {% if appointment.treatment.notes %}
-                <p><strong>Notes:</strong> {{ appointment.treatment.notes }}</p>
-                {% endif %}
+                {% if all_appointments %}
+                {% for appointment in all_appointments %}
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ appointment.appointment_date|format_date }}</strong> at {{
+                            appointment.appointment_time|format_time }}
+                        </div>
+                        <div>
+                            <span class="badge bg-secondary">Dr. {{ appointment.doctor.user.username }}</span>
+                            <span class="badge bg-info">{{ appointment.department.name }}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if appointment.reason %}
+                        <p><strong>Reason:</strong> {{ appointment.reason }}</p>
+                        {% endif %}
+                        {% if appointment.treatment %}
+                        <p><strong>Diagnosis:</strong> {{ appointment.treatment.diagnosis }}</p>
+                        <p><strong>Prescription:</strong> {{ appointment.treatment.prescription or 'None' }}</p>
+                        {% if appointment.treatment.notes %}
+                        <p><strong>Notes:</strong> {{ appointment.treatment.notes }}</p>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-muted">No treatment recorded</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
                 {% else %}
-                <p class="text-muted">No treatment recorded</p>
+                <p class="text-muted">No completed appointments found.</p>
                 {% endif %}
             </div>
         </div>
-        {% endfor %}
-        {% else %}
-        <p class="text-muted">No completed appointments found.</p>
-        {% endif %}
+    </div>
+
+    <!-- Your Appointments Tab -->
+    <div class="tab-pane fade" id="my-history" role="tabpanel">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Treatments by You</h5>
+            </div>
+            <div class="card-body">
+                {% if doctor_appointments %}
+                {% for appointment in doctor_appointments %}
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <strong>{{ appointment.appointment_date|format_date }}</strong> at {{
+                        appointment.appointment_time|format_time }}
+                    </div>
+                    <div class="card-body">
+                        {% if appointment.reason %}
+                        <p><strong>Reason:</strong> {{ appointment.reason }}</p>
+                        {% endif %}
+                        {% if appointment.treatment %}
+                        <p><strong>Diagnosis:</strong> {{ appointment.treatment.diagnosis }}</p>
+                        <p><strong>Prescription:</strong> {{ appointment.treatment.prescription or 'None' }}</p>
+                        {% if appointment.treatment.notes %}
+                        <p><strong>Notes:</strong> {{ appointment.treatment.notes }}</p>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-muted">No treatment recorded</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted">No completed appointments with this patient.</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 

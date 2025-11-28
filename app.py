@@ -11,6 +11,7 @@ from routes.auth import auth_bp
 from routes.admin import admin_bp
 from routes.doctor import doctor_bp
 from routes.patient import patient_bp
+from routes.api import api_bp
 
 def create_app():
     """Application factory"""
@@ -36,6 +37,7 @@ def create_app():
     app.register_blueprint(admin_bp)
     app.register_blueprint(doctor_bp)
     app.register_blueprint(patient_bp)
+    app.register_blueprint(api_bp)
     
     # Home route
     @app.route('/')
@@ -67,11 +69,7 @@ def create_app():
             return ''
         return value.strftime('%I:%M %p')
     
-    return app
-
-
-def init_database(app):
-    """Initialize database with tables and admin user"""
+    # Initialize database tables and seed data
     with app.app_context():
         # Create all tables
         db.create_all()
@@ -104,6 +102,8 @@ def init_database(app):
                 db.session.add(dept)
         
         db.session.commit()
+    
+    return app
 
 
 if __name__ == '__main__':
@@ -115,13 +115,12 @@ if __name__ == '__main__':
     cli = os.environ.get('FLASK_RUN_FROM_CLI')
     os.environ['FLASK_RUN_FROM_CLI'] = 'false'
     
+    # Create app (database initialization happens inside create_app)
     app = create_app()
-    
-    # Initialize database silently
-    init_database(app)
     
     # Only print the server port
     print('Server running at: http://127.0.0.1:5000')
     
     # Run development server without debug output
     app.run(debug=False, port=5000, use_reloader=False)
+

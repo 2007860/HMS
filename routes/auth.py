@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_user, logout_user, login_required
 from models import db, User, Patient
+from utils.validators import validate_email, validate_password, validate_username, validate_phone, sanitize_input
 from datetime import datetime
 
 auth_bp = Blueprint('auth', __name__)
@@ -15,6 +16,11 @@ def login():
         user = User.query.filter_by(username=username).first()
         
         if user and user.check_password(password):
+            # Check if user is blacklisted
+            if user.is_blacklisted:
+                flash('Your account has been blacklisted. Please contact administration.', 'danger')
+                return redirect(url_for('auth.login'))
+            
             if not user.is_active:
                 flash('Your account has been deactivated. Please contact admin.', 'danger')
                 return redirect(url_for('auth.login'))
@@ -39,19 +45,39 @@ def login():
 def register():
     """Patient registration page"""
     if request.method == 'POST':
-        username = request.form.get('username')
-        email = request.form.get('email')
+        username = sanitize_input(request.form.get('username'))
+        email = sanitize_input(request.form.get('email'))
         password = request.form.get('password')
         confirm_password = request.form.get('confirm_password')
         
         # Patient-specific fields
         dob_str = request.form.get('dob')
         gender = request.form.get('gender')
-        contact = request.form.get('contact')
-        address = request.form.get('address')
+        contact = sanitize_input(request.form.get('contact'))
+        address = sanitize_input(request.form.get('address'))
         blood_group = request.form.get('blood_group')
         
-        # Validation
+        # Enhanced validation
+        is_valid, error_msg = validate_username(username)
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        is_valid, error_msg = validate_email(email)
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        is_valid, error_msg = validate_password(password)
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
+        is_valid, error_msg = validate_phone(contact)
+        if not is_valid:
+            flash(error_msg, 'danger')
+            return redirect(url_for('auth.register'))
+        
         if password != confirm_password:
             flash('Passwords do not match.', 'danger')
             return redirect(url_for('auth.register'))

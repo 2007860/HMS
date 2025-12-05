@@ -159,20 +159,52 @@ def book_appointment():
         appointment_time_str = request.form.get('appointment_time')
         reason = sanitize_input(request.form.get('reason'))
         
+        # DEBUG: Print all form data
+        print("=== BOOKING APPOINTMENT DEBUG ===", flush=True)
+        print(f"doctor_id: {doctor_id}", flush=True)
+        print(f"appointment_date_str: {appointment_date_str}", flush=True)
+        print(f"appointment_time_str: {appointment_time_str}", flush=True)
+        print(f"reason: {reason}", flush=True)
+        
         # Validation
         is_valid, error_msg = validate_required_field(doctor_id, 'Doctor')
         if not is_valid:
             flash(error_msg, 'danger')
             return redirect(url_for('patient.book_appointment'))
         
+        # Validate appointment date is provided
+        if not appointment_date_str:
+            flash('Please select an appointment date.', 'danger')
+            return redirect(url_for('patient.book_appointment', doctor_id=doctor_id))
+        
+        # Validate appointment time is provided
+        if not appointment_time_str:
+            flash('Please select an appointment time.', 'danger')
+            return redirect(url_for('patient.book_appointment', doctor_id=doctor_id))
+        
         is_valid, error_msg = validate_date_not_past(appointment_date_str, 'Appointment date')
         if not is_valid:
             flash(error_msg, 'danger')
-            return redirect(url_for('patient.book_appointment'))
+            return redirect(url_for('patient.book_appointment', doctor_id=doctor_id))
         
-        doctor = Doctor.query.get_or_404(doctor_id)
-        appointment_date = datetime.strptime(appointment_date_str, '%Y-%m-%d').date()
-        appointment_time = datetime.strptime(appointment_time_str, '%H:%M').time()
+        try:
+            print("=== PARSING DATE AND TIME ===")
+            doctor = Doctor.query.get_or_404(doctor_id)
+            appointment_date = datetime.strptime(appointment_date_str, '%Y-%m-%d').date()
+            print(f"Parsed date: {appointment_date}")
+            
+            # Try parsing time with seconds first, then without
+            try:
+                appointment_time = datetime.strptime(appointment_time_str, '%H:%M:%S').time()
+                print(f"Parsed time with seconds: {appointment_time}")
+            except ValueError:
+                appointment_time = datetime.strptime(appointment_time_str, '%H:%M').time()
+                print(f"Parsed time without seconds: {appointment_time}")
+                
+        except ValueError as e:
+            print(f"ERROR parsing date/time: {str(e)}")
+            flash(f'Invalid date or time format. Please try again. Error: {str(e)}', 'danger')
+            return redirect(url_for('patient.book_appointment', doctor_id=doctor_id))
         
         # Double booking prevention - Check for conflicts (same doctor, date, time)
         existing_appointment = Appointment.query.filter(
@@ -199,6 +231,19 @@ def book_appointment():
             status='booked'
         )
         db.session.add(appointment)
+        
+        # Mark the availability slot as booked
+        availability_slot = DoctorAvailability.query.filter(
+            and_(
+                DoctorAvailability.doctor_id == doctor_id,
+                DoctorAvailability.available_date == appointment_date,
+                DoctorAvailability.start_time == appointment_time
+            )
+        ).first()
+        
+        if availability_slot:
+            availability_slot.is_booked = True
+        
         db.session.commit()
         
         flash('Appointment booked successfully!', 'success')

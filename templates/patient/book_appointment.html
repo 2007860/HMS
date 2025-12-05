@@ -9,7 +9,7 @@
     <div class="col-md-8">
         <div class="card shadow-sm">
             <div class="card-body">
-                <form method="POST">
+                <form method="POST" onsubmit="return setAppointmentDate()">
                     <div class="mb-3">
                         <label for="doctor_id" class="form-label">Select Doctor *</label>
                         <select class="form-select" id="doctor_id" name="doctor_id" required
@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary btn-lg" onclick="setAppointmentDate()">
+                        <button type="submit" class="btn btn-primary btn-lg">
                             <i class="bi bi-check-circle"></i> Confirm Booking
                         </button>
                         <a href="{{ url_for('patient.doctors') }}" class="btn btn-outline-secondary">
@@ -99,11 +99,25 @@
 </div>
 
 <script>
+    // Auto-set appointment date when a time slot is selected
+    document.addEventListener('DOMContentLoaded', function () {
+        const timeSlots = document.querySelectorAll('input[name="appointment_time"]');
+        timeSlots.forEach(radio => {
+            radio.addEventListener('change', function () {
+                document.getElementById('appointment_date').value = this.getAttribute('data-date');
+            });
+        });
+    });
+
+    // Validate and set date on form submit
     function setAppointmentDate() {
         const selectedRadio = document.querySelector('input[name="appointment_time"]:checked');
         if (selectedRadio) {
             document.getElementById('appointment_date').value = selectedRadio.getAttribute('data-date');
+            return true;
         }
+        alert('Please select a time slot before booking.');
+        return false;
     }
 </script>
 {% endblock %}

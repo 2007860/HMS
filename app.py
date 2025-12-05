@@ -107,9 +107,6 @@ def create_app():
 
 
 if __name__ == '__main__':
-    # Suppress Flask's default logging
-    log = logging.getLogger('werkzeug')
-    log.setLevel(logging.ERROR)
     
     # Suppress Flask startup message
     cli = os.environ.get('FLASK_RUN_FROM_CLI')
@@ -121,6 +118,6 @@ if __name__ == '__main__':
     # Only print the server port
     print('Server running at: http://127.0.0.1:5000')
     
-    # Run development server without debug output
-    app.run(debug=False, port=5000, use_reloader=False)
+    # Run development server with debug output to see errors
+    app.run(debug=True, port=5000, use_reloader=False)
 
